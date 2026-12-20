@@ -18,9 +18,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:14p
 .card{background:linear-gradient(180deg,#261c13,#1e160f);border:1px solid #4a3826;border-radius:18px;padding:14px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
 .card h2{margin:2px 0 10px;font-size:17px}
 .lane{position:relative;min-height:104px;margin-bottom:8px}
-.bubble{position:absolute;top:0;transform:translateX(-50%);width:max-content;max-width:min(470px,96%);background:#fffdf7;color:#241708;border-radius:16px;padding:10px 14px;box-shadow:0 10px 24px rgba(0,0,0,.4);transition:left .7s ease;animation:pop .35s ease}
+.bubble{position:absolute;top:0;transform:translateX(-50%);width:max-content;max-width:min(470px,calc(100% - 16px));--ptr:50%;background:#fffdf7;color:#241708;border-radius:16px;padding:10px 14px;box-shadow:0 10px 24px rgba(0,0,0,.4);transition:left .7s ease;animation:pop .35s ease}
 .bubble .who{font-weight:900;font-size:13px}.bubble .txt{font-size:15px;line-height:1.35;margin-top:2px;word-wrap:break-word}
-.bubble:after{content:"";position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);border:12px solid transparent;border-top-color:#fffdf7;border-bottom:0}
+.bubble:after{content:"";position:absolute;left:var(--ptr);bottom:-11px;transform:translateX(-50%);border:12px solid transparent;border-top-color:#fffdf7;border-bottom:0}
 @keyframes pop{from{scale:.85;opacity:0}to{scale:1;opacity:1}}
 .sceneWrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid #5a4632;aspect-ratio:1200/700;background:#f3e2c7}
 .sceneWrap svg.bg{position:absolute;inset:0;width:100%;height:100%;transition:filter 1.2s ease}
@@ -548,12 +548,26 @@ function splitLine(text){
  if(cur)chunks.push(cur.trim());
  return chunks.length?chunks:[String(text)];
 }
+let currentSpeaker="Bhram";
+function positionBubble(name){
+ const lane=document.querySelector(".lane"),bub=$("bubble");
+ if(!lane||!bub||!agentState[name])return;
+ const laneW=lane.clientWidth,bubW=bub.offsetWidth,pad=8;
+ const speakerPx=agentState[name].x/100*laneW;
+ const half=bubW/2;
+ const center=Math.max(pad+half,Math.min(laneW-pad-half,speakerPx));
+ bub.style.left=center+"px";
+ const ptr=Math.max(18,Math.min(bubW-18,speakerPx-(center-half)));
+ bub.style.setProperty("--ptr",ptr+"px");
+}
+window.addEventListener("resize",()=>positionBubble(currentSpeaker));
 function showBubble(name,text,replyTo){
- const m=TEAM[name];
+ const m=TEAM[name];currentSpeaker=name;
  $("bWho").textContent=name+" • "+m.role+(replyTo&&replyTo!==name?"  →  "+replyTo:"");
  $("bWho").style.color=m.color;
  $("bTxt").textContent=text;
- $("bubble").style.left=Math.max(19,Math.min(81,agentState[name].x))+"%";
+ positionBubble(name);
+ requestAnimationFrame(()=>positionBubble(name));
  Object.values(agentEls).forEach(e=>e.classList.remove("speaking","talking"));
  if(agentEls[name])agentEls[name].classList.add("speaking","talking");
  clearTimeout(speakerTimer);
@@ -1142,7 +1156,7 @@ async function askAnything(){const q=$("question").value.trim();if(!q)return ale
  const box=$("answer");box.classList.remove("hidden");
  box.textContent=d.ok?d.answer:("No answer came back: "+(d.error||"Check the backend AI key"));load();}
 setInterval(()=>{$("clock").textContent=new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";},1000);
-drawBg();buildAgents();openChat("Bhram");load();setInterval(load,20000);setTimeout(bhramPatrol,2500);
+drawBg();buildAgents();positionBubble("Bhram");requestAnimationFrame(()=>positionBubble("Bhram"));openChat("Bhram");load();setInterval(load,20000);setTimeout(bhramPatrol,2500);
 </script>
 </body>
 </html>
