@@ -1152,22 +1152,29 @@ function ownerLogin(){const pin=prompt("Enter owner PIN:");if(pin){ownerKey=pin;
  if(mode==="night")wakeOffice("owner");load();openChat(chatWith);}}
 /* Backend POST transport: Apps Script redirect/CORS blocks fetch reading responses cross-origin.
    Supported route: hidden iframe + top-level form POST (enctype text/plain, JSON in body, PIN body-only),
-   backend replies HtmlService page that postMessages result to parent. Origin+reqId validated. */
-let _reqSeq=0;
+   backend replies HtmlService page that postMessages result to parent. Source-window + exact Apps Script host pattern + crypto reqId validated; backend targets exact office origin from allowlist. */
+function _cryptoReqId(){const a=new Uint8Array(16);crypto.getRandomValues(a);return "r"+[...a].map(b=>b.toString(16).padStart(2,"0")).join("");}
+/* Trusted Apps Script origins: HtmlService is served from a per-deployment
+   sandbox subdomain <id>-script.googleusercontent.com, so a single exact origin
+   is impossible; strongest supported check = exact host pattern below PLUS
+   ev.source === our iframe contentWindow PLUS unpredictable crypto reqId. */
+const _AS_ORIGIN=/^https:\/\/(script\.google\.com|[a-z0-9-]+-script\.googleusercontent\.com)$/;
 function backendPost(body){
  return new Promise((resolve,reject)=>{
-  const reqId="r"+(++_reqSeq)+"-"+Date.now();
-  const payload={...body,transport:"postmessage",reqId};
+  const reqId=_cryptoReqId();
+  const payload={...body,transport:"postmessage",reqId,officeOrigin:location.origin};
   const iframe=document.createElement("iframe");
   iframe.name="hkbe"+reqId;iframe.style.display="none";iframe.setAttribute("aria-hidden","true");
   const form=document.createElement("form");
   form.method="POST";form.action=BACKEND;form.target=iframe.name;form.enctype="text/plain";form.style.display="none";
   const input=document.createElement("input");input.type="hidden";input.name=JSON.stringify(payload);input.value="";
   form.appendChild(input);document.body.appendChild(iframe);document.body.appendChild(form);
+  const expectedWindow=iframe.contentWindow;
   const cleanup=()=>{window.removeEventListener("message",onMsg);setTimeout(()=>{form.remove();iframe.remove();},500);};
   const timer=setTimeout(()=>{cleanup();reject(new Error("backend timeout"));},25000);
   function onMsg(ev){
-   if(!/^https:\/\/script\.google(usercontent)?\.com$/.test(ev.origin))return;
+   if(ev.source!==expectedWindow)return;
+   if(!_AS_ORIGIN.test(ev.origin))return;
    const d=ev.data;if(!d||d.source!=="hk-office-backend"||d.reqId!==reqId)return;
    clearTimeout(timer);cleanup();resolve(d.result);
   }
