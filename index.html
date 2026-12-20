@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction by HK — Virtual Office</title>
+<style>
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{margin:0;background:#17120e;color:#f5efe6}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;background:#241b12;position:sticky;top:0;z-index:20;border-bottom:1px solid #3a2e22}
+  h1{font-size:20px;margin:0}.sub{opacity:.78;font-size:13px;margin-top:2px}
+  button{background:#ffb020;color:#211608;border:0;padding:9px 14px;border-radius:10px;font-weight:800;cursor:pointer}
+  button.ghost{background:#3a2c1e;color:#f5efe6}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:14px;padding:14px;max-width:1440px;margin:auto}
+  @media(max-width:950px){main{grid-template-columns:1fr}}
+  .card{background:#241b12;border:1px solid #3a2e22;border-radius:18px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+  .bubble-lane{min-height:92px;display:flex;align-items:flex-start;justify-content:center;padding:4px 8px 12px}
+  .bubble{position:relative;max-width:min(680px,94%);background:#fff8ec;color:#2b1d0e;border-radius:16px;padding:11px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:15px;line-height:1.4}
+  .bubble:after{content:"";position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);border:11px solid transparent;border-top-color:#fff8ec;border-bottom:0}
+  .bubble b{color:#9a5b00}.bubble .who{font-size:12px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;opacity:.75;margin-bottom:3px}
+  .office{position:relative;min-height:560px;border-radius:16px;overflow:hidden;border:1px solid #4a3826;
+    background:
+      linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px),
+      linear-gradient(160deg,#3a2a1b,#241910 55%,#1c140e);
+    background-size:44px 44px,44px 44px,cover}
+  .window{position:absolute;top:14px;height:74px;border-radius:10px;background:linear-gradient(#8ec9e8,#d9f0fb 55%,#7d9b6a);opacity:.9;border:4px solid #5a4632}
+  .zone{position:absolute;border:1px solid rgba(255,207,135,.45);background:rgba(20,14,9,.34);border-radius:14px;padding:24px 8px 8px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffcf87}
+  .zone span{position:absolute;top:7px;left:10px}
+  .person{position:absolute;width:104px;margin-left:-52px;text-align:center;transition:left 1.2s ease,top 1.2s ease;z-index:5}
+  .avatar{width:52px;height:52px;margin:auto;border-radius:50%;display:grid;place-items:center;font-size:27px;background:linear-gradient(#ffe2a8,#ffb020);border:3px solid #fff3d6;box-shadow:0 6px 16px rgba(0,0,0,.35);animation:bob 2.6s ease-in-out infinite}
+  .desk{height:22px;margin:-4px 4px 0;border-radius:5px;background:linear-gradient(#9a6a3d,#6f4825);border:1px solid #c99a63;position:relative}
+  .desk:before{content:"🖥️";position:absolute;left:50%;top:-17px;transform:translateX(-50%);font-size:17px}
+  .pname{font-weight:900;font-size:13px;margin-top:5px;text-shadow:0 1px 3px #000}.prole{font-size:11px;opacity:.85}
+  .pstatus{font-size:11px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:2px 8px;display:inline-block;margin-top:3px}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .feed{max-height:640px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding-right:2px}
+  .msg{background:#2e2115;border:1px solid #42301e;border-radius:13px;padding:10px 11px;line-height:1.4}.msg b{color:#ffcf87}.time{font-size:11px;opacity:.65}
+  input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #4a3826;background:#17120e;color:#fff;margin:5px 0}
+  .row{display:flex;gap:8px}.row>*{flex:1}
+  .task{border:1px solid #42301e;border-radius:12px;padding:10px;margin:8px 0;background:#2a1e13}
+  .hidden{display:none}.note{font-size:13px;opacity:.8;line-height:1.45}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>🏢 Direction by HK — Virtual Office</h1><div class="sub">Owner: Himanshu Kushwaha • Public view-only • Scripts and videos stay private</div></div>
+  <button id="loginBtn" onclick="ownerLogin()">Owner Login</button>
+</header>
+<main>
+  <section class="card">
+    <h2>Live Office</h2>
+    <div class="bubble-lane"><div class="bubble" id="bubble"><div class="who">Office</div>Team load ho rahi hai, ek minute bhai…</div></div>
+    <div class="office" id="office">
+      <div class="window" style="left:4%;width:25%"></div>
+      <div class="window" style="left:38%;width:25%"></div>
+      <div class="window" style="right:4%;width:25%"></div>
+      <div class="zone" style="left:3%;top:19%;width:29%;height:30%"><span>Owner Cabin</span></div>
+      <div class="zone" style="left:36%;top:19%;width:29%;height:30%"><span>CEO Cabin</span></div>
+      <div class="zone" style="right:3%;top:19%;width:29%;height:30%"><span>Conference Room</span></div>
+      <div class="zone" style="left:3%;bottom:4%;width:29%;height:38%"><span>Reception / Gate</span></div>
+      <div class="zone" style="left:36%;bottom:4%;width:38%;height:38%"><span>Employee Workstations</span></div>
+      <div class="zone" style="right:3%;bottom:4%;width:21%;height:38%"><span>Creative Studio</span></div>
+    </div>
+    <div id="ownerPanel" class="hidden">
+      <h3>Owner Desk — Command / Ask Anything</h3>
+      <div class="row"><input id="taskTitle" placeholder="Task likho, jaise: Aaj ki story 1"><select id="assignee"></select></div>
+      <div class="row"><button onclick="createTask()">Task Banao</button><button class="ghost" onclick="askAnything()">Ask Anything</button></div>
+      <input id="question" placeholder="Kuch bhi poochho...">
+      <div id="answer" class="msg hidden"></div>
+    </div>
+    <h3>Tasks</h3><div id="tasks"></div>
+  </section>
+  <aside class="card">
+    <h2>Live Chat</h2>
+    <div class="feed" id="feed"></div>
+    <p class="note">Telegram group “Direction by HK Office” mein Yogi ke START / END alerts jaate hain. Public ko sirf basic activity dikhti hai.</p>
+  </aside>
+</main>
+<script>
+const BACKEND = "https://script.google.com/macros/s/AKfycby5mT55LjGMfHTQe1MR7IfwY1ZjRxFINr_T7nLpHFjpsCHnR6IhYWChTwFUxkxosPQJ/exec";
+const EMOJI = {Bunny:"🐰", "John Cena":"💪", Yogi:"🧘", Abhishek:"📱", Garry:"✍️", AK:"🎬", Himex:"🔎", Dharambeer:"☕", Bhram:"🛡️"};
+const POS = {Bunny:[50,34],"John Cena":[43,68],Yogi:[55,68],Abhishek:[67,68],Garry:[43,86],AK:[86,68],Himex:[86,86],Dharambeer:[55,86],Bhram:[17,74]};
+let ownerKey = sessionStorage.getItem("ownerKey") || "";
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function load(){
+  try{
+    const r = await fetch(BACKEND + "?action=state"); const d = await r.json();
+    render(d);
+  }catch(e){
+    document.getElementById("feed").innerHTML = "<div class=msg>Backend se connect nahi ho raha, thodi der mein refresh karo.</div>";
+  }
+}
+function render(d){
+  const office = document.getElementById("office");
+  office.querySelectorAll(".person").forEach(x=>x.remove());
+  (d.members||[]).forEach(m=>{
+    const p=document.createElement("div"); p.className="person";
+    const pos=POS[m.name]||[50,55]; p.style.left=pos[0]+"%"; p.style.top=pos[1]+"%";
+    p.innerHTML=`<div class="avatar">${EMOJI[m.name]||"🧑"}</div><div class="desk"></div><div class="pname">${esc(m.name)}</div><div class="prole">${esc(m.role)}</div><span class="pstatus">● ${esc(m.status)}</span>`;
+    office.appendChild(p);
+  });
+  const feed=(d.feed||[]).slice().reverse();
+  if(feed.length){
+    const f=feed[0];
+    document.getElementById("bubble").innerHTML=`<div class="who">${esc(f.from)}</div>${esc(f.message)}`;
+  }
+  const sel=document.getElementById("assignee");
+  if(!sel.options.length) (d.members||[]).forEach(m=>{const o=document.createElement("option");o.value=m.name;o.textContent=m.name;sel.appendChild(o);});
+  document.getElementById("tasks").innerHTML=(d.tasks||[]).slice().reverse().map(t=>
+    `<div class="task"><b>${ownerKey?esc(t.title):"Story task"}</b> • ${esc(t.assignee)} • ${esc(t.stage)} • <b>${esc(t.status)}</b>
+     ${ownerKey?`<div class="row" style="margin-top:7px"><button onclick="taskAction('startTask','${esc(t.id)}')">Start</button><button class="ghost" onclick="taskAction('endTask','${esc(t.id)}')">End</button></div>`:""}</div>`).join("")||"<p class=note>Abhi koi task nahi hai.</p>";
+  document.getElementById("feed").innerHTML=feed.map(f=>
+    `<div class="msg"><b>${esc(f.from)}</b> <span class="time">${esc(new Date(f.at).toLocaleString("en-IN"))}</span><br>${esc(f.message)}</div>`).join("");
+  document.getElementById("ownerPanel").classList.toggle("hidden",!ownerKey);
+  document.getElementById("loginBtn").textContent=ownerKey?"Owner Logged In ✓":"Owner Login";
+}
+function ownerLogin(){
+  const pin=prompt("Owner PIN / OWNER_KEY daalo:");
+  if(pin){ownerKey=pin;sessionStorage.setItem("ownerKey",pin);load();}
+}
+async function post(body){
+  body.key=ownerKey;
+  const r=await fetch(BACKEND,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});
+  return r.json();
+}
+async function createTask(){
+  const title=document.getElementById("taskTitle").value.trim(); if(!title)return alert("Task likho pehle");
+  const d=await post({action:"createTask",title,assignee:document.getElementById("assignee").value,stage:"story"});
+  alert(d.ok?"Task ban gaya bhai":"Galti: "+(d.error||"PIN check karo")); load();
+}
+async function taskAction(action,id){
+  const d=await post({action,id});
+  alert(d.ok?(action==="startTask"?"START alert Telegram gaya":"END alert Telegram gaya"):"Galti: "+(d.error||"PIN check karo")); load();
+}
+async function askAnything(){
+  const q=document.getElementById("question").value.trim(); if(!q)return alert("Sawal likho pehle");
+  const d=await post({action:"ask",question:q,from:"Himanshu (Owner)"});
+  const box=document.getElementById("answer"); box.classList.remove("hidden");
+  box.textContent=d.ok?d.answer:("Jawab nahi aaya: "+(d.error||"Gemini key backend mein daalo")); load();
+}
+load(); setInterval(load,15000);
+</script>
+</body>
+</html>
