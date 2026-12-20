@@ -277,7 +277,10 @@ let paused=false, busy=false, lastInteract=Date.now(), dayProgress=6;
 let backendFeed=[], localFeed=[], tasks=[], members=[], activeTask=false;
 let chatWith="Bhram", chatCounts={}, lastLine={}, speakerTimer=null;
 let soundOn=false, speechQueue=[], speakingName=null, speechGen=0;
-const AI_SESSION_CAP=10; let aiRepliesUsed=0; const aiModeAgents=new Set(), aiNoticeShown=new Set();
+const AI_SESSION_CAP=10; let aiRepliesUsed=0;
+const AI_SESSION_ID="s"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+/* Shared budget: chat AI + Ask Anything dono yahi reserve karte hain (sync, concurrent-safe). */
+function reserveAi(){if(!ownerVerified||aiRepliesUsed>=AI_SESSION_CAP)return false;aiRepliesUsed++;return true;} const aiModeAgents=new Set(), aiNoticeShown=new Set();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sleep=async ms=>{let left=ms;while(left>0){if(paused){await new Promise(r=>setTimeout(r,300));continue;}const step=Math.min(left,300);await new Promise(r=>setTimeout(r,step));left-=step;}};
@@ -963,7 +966,7 @@ function refreshChatProfile(){
  $("chatMood").textContent="Mood: "+st.mood+" • Status: "+st.status;
  $("chatProfile").textContent="Hierarchy level "+m.level+" • Voice: "+VOICE[name].style+" • Messages with you this session: "+(chatCounts[name]||0);
  const aiOn=aiModeAgents.has(name)||(chatCounts[name]||0)>=6;
- $("aiStatus").textContent=!ownerKey
+ $("aiStatus").textContent=!ownerVerified
   ? "Scripted mode — no AI tokens used (AI mode needs owner login)"
   : aiRepliesUsed>=AI_SESSION_CAP
   ? "AI cap reached ("+AI_SESSION_CAP+"/"+AI_SESSION_CAP+") — back to scripted mode, tokens off"
@@ -973,7 +976,7 @@ function refreshChatProfile(){
 }
 function enableAIMode(){
  noteInteract();const name=chatWith;
- if(!ownerKey){
+ if(!ownerVerified){
   const line=name==="Bhram"?"AI mode? Owner login la pehle, warna fuck off. Scripted bakchodi free hai, wahi chalegi."
    :"AI mode ke liye owner login chahiye bhai, warna tokens kharch honge. Tab tak meri scripted baatein suno, free hain.";
   addChat("agentMsg",line);say(name,line,"",true);refreshChatProfile();return;
@@ -992,7 +995,7 @@ async function aiReply(name,userText){
   +"Tumhari pehchan: mood "+st.mood+", abhi ka kaam/status "+st.status+", tumhari dikkat: "+m.issue+". "
   +"Owner tumse chat kar raha hai, is session mein ye tumhari "+(chatCounts[name]||0)+"vi baat hai. "
   +"Usne kaha: \""+userText+"\"\nSirf "+name+" bankar Hinglish mein 1-2 chhoti line mein jawab do, apne humor aur dikkat ko jodo. Script/video ki private details mat do. Devanagari mat use karo.";
- const d=await post({action:"ask",question:prompt,from:name+" (AI chat)"});
+ const d=await post({action:"ask",question:prompt,from:name+" (AI chat)",sessionId:AI_SESSION_ID});
  if(!d.ok||!d.answer)throw new Error(d.error||"AI jawab nahi aaya");
  return String(d.answer).trim();
 }
@@ -1001,7 +1004,7 @@ function openChat(name){
  $("chatFace").textContent=m.face;$("chatFace").style.borderColor=m.color;
  $("chatName").textContent=name+" • "+m.role;
  $("chatLog").innerHTML="";refreshChatProfile();
- const greet=ownerKey?pick(name,"greetO"):pick(name,"greetV");
+ const greet=ownerVerified?pick(name,"greetO"):pick(name,"greetV");
  addChat("agentMsg",greet);
  if(!playSignature(name))say(name,greet);else showBubble(name,greet,"");
  const sh=$("sideSheet");if(sh&&window.innerWidth<=980){sh.classList.remove("sheetCollapsed");
@@ -1045,7 +1048,7 @@ function agentReply(name,qRaw){
  if(/kya chal|haal|kaisa|kaam|task|story|video|reel/.test(q))
   return "Abhi main "+agentState[name].status+" hoon, mood "+agentState[name].mood+" hai. "+pick(name,"work");
  if(/hello|hi|namaste|hey/.test(q))
-  return ownerKey?pick(name,"greetO"):pick(name,"greetV");
+  return ownerVerified?pick(name,"greetO"):pick(name,"greetV");
  if(/bye|chalta|ja raha/.test(q))
   return name==="Bhram"?"Jaao visitor, gate band kar raha hoon. Phir aana.":"Theek hai bhai, phir aana. Kaam bhi karna hai mujhe.";
  const fallbacks=[
@@ -1069,21 +1072,20 @@ async function sendChat(){
  const muchInteractive=chatCounts[name]>=6||aiModeAgents.has(name);
  /* Token economy: AI sirf zyada interaction / explicit AI mode par, sirf owner login ke saath, cap ke andar.
     Ambient drama, wake-up, slap, feed — kabhi AI nahi, sab local scripted hai. */
- if(muchInteractive&&ownerKey&&aiRepliesUsed<AI_SESSION_CAP){
+ if(muchInteractive&&ownerVerified&&reserveAi()){
   if(chatCounts[name]===6&&!aiModeAgents.has(name)){
    aiModeAgents.add(name);
    addChat("agentMsg","(6 messages reached — AI mode on, real AI replies from here)");
   }
   refreshChatProfile();
-  aiRepliesUsed++; /* reserve first: concurrent sends cannot exceed the 10-call cap */
   try{
    const reply=await aiReply(name,text);
    addChat("agentMsg",reply);say(name,reply,"",true);refreshChatProfile();return;
   }catch(e){/* AI fail ho toh scripted jawab, token dobara try nahi */ }
- }else if(muchInteractive&&!ownerKey&&!aiNoticeShown.has(name)){
+ }else if(muchInteractive&&!ownerVerified&&!aiNoticeShown.has(name)){
   aiNoticeShown.add(name);
   addChat("agentMsg","(That is a lot of chatting! Real AI replies need owner login — without it no tokens are spent and scripted chat continues.)");
- }else if(muchInteractive&&ownerKey&&aiRepliesUsed>=AI_SESSION_CAP&&!aiNoticeShown.has(name+"cap")){
+ }else if(muchInteractive&&ownerVerified&&aiRepliesUsed>=AI_SESSION_CAP&&!aiNoticeShown.has(name+"cap")){
   aiNoticeShown.add(name+"cap");
   addChat("agentMsg","(AI quota finished — "+AI_SESSION_CAP+" replies used. Scripted mode now, tokens off.)");
  }
@@ -1106,22 +1108,26 @@ function renderFeed(){
    toh page public mein use ignore/mask kar deta hai (defense in depth). */
 function sanitizePublic(d){
  const titles=(d.tasks||[]).map(t=>String(t.title||"")).filter(t=>t.length>2&&t!=="Story task");
- return {...d,
-  tasks:(d.tasks||[]).map(t=>({...t,title:"Story task",_full:false})),
+ const scrub=msg=>{let m=String(msg||"");titles.forEach(t=>{m=m.split(t).join("Story task")});return m;};
+ /* Whitelist only: script/video/title/private fields anonymous view mein kabhi nahi. */
+ return {ok:!!d.ok,company:d.company,owner:d.owner,
+  members:(d.members||[]).map(m=>({name:m.name,role:m.role,status:m.status,updated_at:m.updated_at})),
+  tasks:(d.tasks||[]).map(t=>({id:t.id,title:"Story task",assignee:t.assignee,stage:t.stage,status:t.status,
+   created_at:t.created_at,started_at:t.started_at,ended_at:t.ended_at,_full:false})),
   feed:(d.feed||[]).map(f=>{
    let msg=String(f.message||"");
    if(f.kind==="task"||f.kind==="alert")msg="Task update (details private hai)";
    else if(f.kind==="ask")msg="Owner ne kuch poochha (private)";
    else if(f.kind==="answer")msg="Bunny ne owner ko jawab diya (private)";
-   else titles.forEach(t=>{msg=msg.split(t).join("Story task")});
-   return {...f,message:msg};})};
+   else msg=scrub(msg);
+   return {at:f.at,from:f.from,message:msg,kind:f.kind};})};
 }
 async function load(){
  try{
   if(ownerKey){
    const d=await post({action:"stateFull"});
    if(d&&d.ok){ownerVerified=true;d.tasks=(d.tasks||[]).map(t=>({...t,_full:true}));render(d);return;}
-   ownerVerified=false;
+   ownerVerified=false;ownerKey=""; /* rejected PIN: privileged controls kabhi nahi dikhenge */
   }
   const r=await fetch(BACKEND+"?action=state");const d=await r.json();render(sanitizePublic(d));
  }
@@ -1135,24 +1141,27 @@ function render(d){
  if(!sel.options.length)members.forEach(m=>{const o=document.createElement("option");o.value=m.name;o.textContent=m.name;sel.appendChild(o);});
  $("tasks").innerHTML=tasks.slice().reverse().map(t=>
   `<div class="task"><b>${(ownerVerified&&t._full)?esc(t.title):"Story task"}</b> <span class="pill">${esc(t.assignee)}</span> <span class="pill">${esc(t.stage)}</span> <span class="pill">${esc(t.status)}</span>
-  ${ownerKey?`<div class="row" style="margin-top:8px"><button onclick="taskAction('startTask','${esc(t.id)}')">▶ Start</button><button class="ghost" onclick="taskAction('endTask','${esc(t.id)}')">✓ End</button></div>`:""}</div>`).join("")
+  ${ownerVerified?`<div class="row" style="margin-top:8px"><button onclick="taskAction('startTask','${esc(t.id)}')">▶ Start</button><button class="ghost" onclick="taskAction('endTask','${esc(t.id)}')">✓ End</button></div>`:""}</div>`).join("")
   ||"<p class=sub>No tasks yet. That is why the team is asleep and only Bhram is awake.</p>";
- $("ownerPanel").classList.toggle("hidden",!ownerKey);
- $("loginBtn").textContent=ownerKey?(ownerVerified?"Owner Verified ✓":"Owner PIN Entered"):"Owner Login";
+ $("ownerPanel").classList.toggle("hidden",!ownerVerified);
+ $("loginBtn").textContent=ownerVerified?"Owner Verified ✓":(ownerKey?"Verifying PIN…":"Owner Login");
  renderFeed();
  if(activeTask&&mode==="sleep")wakeOffice("task");
 }
 function ownerLogin(){const pin=prompt("Enter owner PIN:");if(pin){ownerKey=pin;ownerVerified=false;noteInteract();
  if(mode==="night")wakeOffice("owner");load();openChat(chatWith);}}
 async function post(body){body.key=ownerKey;const r=await fetch(BACKEND,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});
- const d=await r.json();if(d&&d.ok)ownerVerified=true;return d;}
-async function createTask(){const title=$("taskTitle").value.trim();if(!title)return alert("Write a task first");
+ const d=await r.json();if(d&&d.ok)ownerVerified=true;else if(d&&d.error==="unauthorized"){ownerVerified=false;ownerKey="";}return d;}
+async function createTask(){if(!ownerVerified)return alert("Owner verification required");const title=$("taskTitle").value.trim();if(!title)return alert("Write a task first");
  const d=await post({action:"createTask",title,assignee:$("assignee").value,stage:"story"});
  alert(d.ok?"Task created and sent to the team.":"Error: "+(d.error||"Check the PIN"));load();}
-async function taskAction(action,id){const d=await post({action,id});
+async function taskAction(action,id){if(!ownerVerified)return alert("Owner verification required");const d=await post({action,id});
  alert(d.ok?(action==="startTask"?"START alert sent to Telegram.":"END alert sent to Telegram."):"Error: "+(d.error||"Check the PIN"));load();}
-async function askAnything(){const q=$("question").value.trim();if(!q)return alert("Write a question first");
- const d=await post({action:"ask",question:q,from:"Himanshu (Owner)"});
+async function askAnything(){if(!ownerVerified)return alert("Owner verification required");
+ const q=$("question").value.trim();if(!q)return alert("Write a question first");
+ if(!reserveAi())return alert("AI cap reached ("+AI_SESSION_CAP+"/"+AI_SESSION_CAP+") — scripted mode, tokens off");
+ refreshChatProfile();
+ const d=await post({action:"ask",question:q,from:"Himanshu (Owner)",sessionId:AI_SESSION_ID});
  const box=$("answer");box.classList.remove("hidden");
  box.textContent=d.ok?d.answer:("No answer came back: "+(d.error||"Check the backend AI key"));load();}
 setInterval(()=>{$("clock").textContent=new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";},1000);
