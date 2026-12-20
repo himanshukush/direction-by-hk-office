@@ -108,8 +108,9 @@ input,select{width:100%;padding:11px;border-radius:11px;border:1px solid #54402a
   <div class="sub">Owner: Himanshu Kushwaha • Public view-only • Script &amp; video private • <span id="clock"></span></div></div>
   <div class="row" style="flex:0 1 auto"><button class="ghost" id="soundBtn" onclick="toggleSound()" aria-pressed="false">🔇 Sound OFF</button>
   <button class="ghost" id="pauseBtn" onclick="togglePause()" aria-pressed="false">⏸ Pause Drama</button>
-  <button id="loginBtn" onclick="ownerLogin()">Owner Login</button></div>
+  </div>
 </header>
+
 <main>
 <section class="card">
   <div class="lane"><div class="bubble" id="bubble" style="left:14%"><div class="who" id="bWho">Bhram • Security Guard</div><div class="txt" id="bTxt">Gate par main akela jaag raha hoon. Baaki team so rahi hai, shor mat karo.</div></div></div>
@@ -125,13 +126,6 @@ input,select{width:100%;padding:11px;border-radius:11px;border:1px solid #54402a
     <button id="enterBtn" onclick="enterOffice()">🚪 Enter Office — Wake the Team</button>
   </div>
 
-  <div id="ownerPanel" class="hidden">
-    <h2 style="margin-top:16px">Owner Desk — Command / Ask Anything</h2>
-    <div class="row"><input id="taskTitle" placeholder="Write a task, e.g. Today's story 1"><select id="assignee"></select></div>
-    <div class="row"><button onclick="createTask()">Create Task</button><button class="ghost" onclick="askAnything()">Ask Anything</button></div>
-    <input id="question" placeholder="Ask anything... Bunny will answer">
-    <div id="answer" class="msg hidden"></div>
-  </div>
   <h2 style="margin-top:16px">Tasks <span class="sub">(public sees basic status only)</span></h2>
   <div id="tasks"></div>
 </section>
@@ -143,8 +137,8 @@ input,select{width:100%;padding:11px;border-radius:11px;border:1px solid #54402a
       <div class="sub" id="chatMood">Mood: gate duty</div>
       <div class="sub" id="chatProfile"></div></div></div>
     <div class="aiBar"><div class="grow"><b id="aiStatus">Scripted mode — no AI tokens are being used</b>
-    <div class="sub">6+ messages with one agent, or the AI mode button, enables real AI replies (owner login only, max 10 per session).</div></div>
-    <button class="ghost" id="aiBtn" onclick="enableAIMode()">🤖 Talk properly / AI mode</button></div>
+    <div class="sub">Real AI is disabled in this public v1 — all replies are scripted locally.</div></div>
+    </div>
     <div class="chatLog" id="chatLog" aria-live="polite"></div>
     <div class="chips">
       <button class="ghost" onclick="quickChat('Kya chal raha hai office mein?')">What is happening?</button>
@@ -159,12 +153,12 @@ input,select{width:100%;padding:11px;border-radius:11px;border:1px solid #54402a
   <div class="card" style="margin-top:14px">
     <h2>💬 Live Chat / Feed</h2>
     <div class="feed" id="feed"></div>
-    <p class="sub">Scripted office drama only — this page does not post real tasks or alerts by itself. Real START/END alerts go to the Telegram group only for owner-created tasks.</p>
+    <p class="sub">Scripted office drama only — this page does not post real tasks or alerts by itself. Real AI disabled; Yogi START/END Telegram alerts enabled once per scene per session.</p>
   </div>
 </aside>
 </main>
 <script>
-const BACKEND="https://script.google.com/macros/s/AKfycby5mT55LjGMfHTQe1MR7IfwY1ZjRxFINr_T7nLpHFjpsCHnR6IhYWChTwFUxkxosPQJ/exec";
+const BACKEND="https://script.google.com/macros/s/AKfycby5mT55LjGMfHTQe1MR7IfwY1ZjRxFINr_T7nLpHFjpsCHnR6IhYWChTwFUxkxosPQJ/exec"; /* only publicAlert Telegram START/END; visitor state load disabled */
 /* level = hierarchy. Higher level can slap/scold lower level (cartoon comedy only). */
 const TEAM={
  "Bunny":{role:"CEO",level:10,color:"#e84393",skin:"#f2c29b",hair:"#3b2314",female:true,face:"🐰",x:25,y:31,mood:"boss mode",issue:"Owner ke orders aur John Cena ki overacting, dono ek saath sambhalna padta hai",
@@ -187,10 +181,10 @@ const TEAM={
   greetV:["Main John Cena, Manager. Visitor ho toh gate se entry, kaam ho toh mujhse baat."],
   greetO:["Sir! Manager hazir hai. Hukum kijiye, team ko line mein khada kar deta hoon."],
   tired:["Bhai tum to commentary kar rahe ho, main match khelun ya sunun?"]},
- "Yogi":{role:"Team Lead",level:7,color:"#00b894",skin:"#c68642",hair:"#111",face:"🧘",x:55,y:48,mood:"shaant par pareshan",issue:"Sabke status Telegram par bhejna padta hai, khud ka kaam sabse last mein hota hai",
+ "Yogi":{role:"Team Lead",level:7,color:"#00b894",skin:"#c68642",hair:"#111",face:"🧘",x:55,y:48,mood:"shaant par pareshan",issue:"Sabke status sambhalna padta hai, khud ka kaam sabse last mein hota hai",
   wake:["Om shaanti... uth gaya. Ab sabke status bhejne hain.","Team lead jaag gaya, matlab office officially khul gaya."],
   work:["START wala scene ho gaya. Asli alert asli task par hi jaayega.","Status update do, warna main andaz se likh dunga."],
-  talk:["Ghabrao mat, saans lo, phir deadline dekho. Dono saath chalenge.","Main shaant hoon, par Telegram alert rukna nahi chahiye."],
+  talk:["Ghabrao mat, saans lo, phir deadline dekho. Dono saath chalenge.","Main shaant hoon, par office ka kaam rukna nahi chahiye."],
   slapGive:["Ye dhyaan wala thappad hai, focus wapas lao.","Shaanti se bola tha, suna nahi toh ye lo."],
   slapTake:["Thappad bhi ek dhyaan hai... par dard wala.","Manager sahab, shaanti bhang ho gayi."],
   coffee:["Chai ho ya coffee, bas status ke saath lao."],
@@ -271,13 +265,17 @@ const VOICE={
  "Dharambeer":{pitch:.78,rate:.8,volume:.85,female:false,style:"tired, slow, dukhi helper"},
  "Bhram":{pitch:.55,rate:.78,volume:1,female:false,style:"deep, slow, gate wala guard"}
 };
-let ownerKey="";let ownerVerified=false;/* PIN memory-only, never stored in package/storage */
+let ownerKey="";let ownerVerified=false;let lastBackendError="";let lastVisitorError="";
+function diagStatus(){const el=document.getElementById("pinStatus");if(el&&!ownerVerified)el.textContent=lastBackendError?("Backend: "+lastBackendError):(lastVisitorError?("Visitor load: "+lastVisitorError):el.textContent);}/* PIN memory-only, never stored in package/storage */
 let mode="sleep";           // sleep | waking | active
 let paused=false, busy=false, lastInteract=Date.now(), dayProgress=6;
 let backendFeed=[], localFeed=[], tasks=[], members=[], activeTask=false;
 let chatWith="Bhram", chatCounts={}, lastLine={}, speakerTimer=null;
 let soundOn=false, speechQueue=[], speakingName=null, speechGen=0;
-const AI_SESSION_CAP=10; let aiRepliesUsed=0; const aiModeAgents=new Set(), aiNoticeShown=new Set();
+const AI_SESSION_CAP=10; let aiRepliesUsed=0;
+const AI_SESSION_ID="s"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+/* Shared budget: chat AI + Ask dono yahi reserve karte hain (sync, concurrent-safe). */
+function reserveAi(){if(!ownerVerified||aiRepliesUsed>=AI_SESSION_CAP)return false;aiRepliesUsed++;return true;} const aiModeAgents=new Set(), aiNoticeShown=new Set();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sleep=async ms=>{let left=ms;while(left>0){if(paused){await new Promise(r=>setTimeout(r,300));continue;}const step=Math.min(left,300);await new Promise(r=>setTimeout(r,step));left-=step;}};
@@ -523,7 +521,7 @@ const SCENE_CLIPS={
 const SIG={
  "Bunny":{file:"audio/bunny.mp3",line:"Main Bunny hoon, is office ki CEO. Kaam time par hoga, warna main khud desk par aa jaungi."},
  "John Cena":{file:"audio/john-cena.mp3",line:"Main John Cena, Manager! You can't see me, par mera kaam sabko dikhega!"},
- "Yogi":{file:"audio/yogi.mp3",line:"Main Yogi, Team Lead. Shaanti se kaam karo, status main Telegram par bhej dunga."},
+ "Yogi":{file:"audio/yogi.mp3",line:"Main Yogi, Team Lead. Shaanti se kaam karo, status main yahin office mein bata dunga."},
  "Abhishek":{file:"audio/abhishek.mp3",line:"Main Abhishek, Social Media wala. Caption mein hook rakho, warna scroll pakka!"},
  "Garry":{file:"audio/garry.mp3",line:"Main Garry, kahani likhta hoon. Pehle teen second mein sawaal, jawab sabse aakhir mein!"},
  "AK":{file:"audio/ak.mp3",line:"Main AK, Director. Frame pehle, audio baad mein. Ye niyam koi nahi todega."},
@@ -685,7 +683,7 @@ const MAIN_SCENES=[
   B("John Cena","Dekha bhaiyo, meeting matlab action. Ab sab desk par!")]},
  {title:"Scene 3 — Kaam Baantna (START scene)",spot:"center",who:["John Cena","Yogi","Garry"],dur:40,beats:[
   B("John Cena","Sun lo sab! Garry story, AK shot, Himex check, Abhishek caption!","","s3-john-assign"),
-  B("Yogi","Ye START wala scene hai bhaiyo — asli alert owner ke task par hi jaayega.","","s3-yogi-start"),
+  B("Yogi","Ye START wala scene hai bhaiyo — Yogi ka alert Telegram par ja raha hai!","","s3-yogi-start"),
   B("Garry","Pehli story ka hook ready hai, parchaai bolti hai is baar."),
   B("John Cena","Hook achha hai. AK, frame pehle banana, audio baad mein."),
   B("AK","Samajh gaya manager sahab. Motion bhi dikhega, static nahi hoga.","","s3-ak-motion"),
@@ -742,7 +740,7 @@ const MAIN_SCENES=[
  {title:"Scene 10 — Delivery Scene (END)",spot:"conference",who:["Himex","Abhishek","Bunny"],dur:40,beats:[
   B("Himex","Final output check ho gaya. Is baar koi galti nahi. Pass!","","s10-himex-final"),
   B("Abhishek","Post wala scene ready hai bhaiyo! Asli post owner approval se hoga."),
-  B("Yogi","Ye END wala scene hai — asli alert asli task khatam hone par jaayega.","","s10-yogi-end"),
+  B("Yogi","Ye END wala scene hai — Yogi ka END alert Telegram par ja raha hai!","","s10-yogi-end"),
   B("Bunny","Owner sir ko report tab jaayegi jab asli kaam ready hoga, scene se nahi.","","s10-bunny-report"),
   B("John Cena","Dekha ma'am, manager ke hote hue deadline kabhi miss nahi hoti."),
   B("Dharambeer","Kaam khatam, ab meri chai ki tareef bhi report mein daal do."),
@@ -801,7 +799,11 @@ async function doSlap(giver,taker){
  await sleep(700);
  agentEls[giver].classList.remove("slapping");agentEls[taker].classList.remove("shaken");burst.remove();
 }
+const alertSent=new Set();
+function publicAlert(kind,sceneTitle){const key=kind+":"+sceneTitle;if(alertSent.has(key)||!BACKEND)return;alertSent.add(key);backendPost({action:"publicAlert",kind:kind,scene:sceneTitle}).catch(()=>{});}
 async function runScene(scene,gen,label){
+ if(scene.title.includes("START scene"))publicAlert("start",scene.title);
+ if(scene.title.includes("Delivery Scene (END)"))publicAlert("end",scene.title);
  const who=scene.who.slice(0,3); /* roam limit: 1-3 agents */
  setSceneBanner(scene.title,(label||"Office story")+" • In scene: "+who.join(", ")+" — everyone else is working at their desk.",2);
  announceStory(scene.title);
@@ -963,36 +965,23 @@ function refreshChatProfile(){
  $("chatMood").textContent="Mood: "+st.mood+" • Status: "+st.status;
  $("chatProfile").textContent="Hierarchy level "+m.level+" • Voice: "+VOICE[name].style+" • Messages with you this session: "+(chatCounts[name]||0);
  const aiOn=aiModeAgents.has(name)||(chatCounts[name]||0)>=6;
- $("aiStatus").textContent=!ownerKey
+ $("aiStatus").textContent=!ownerVerified
   ? "Scripted mode — no AI tokens used (AI mode needs owner login)"
   : aiRepliesUsed>=AI_SESSION_CAP
   ? "AI cap reached ("+AI_SESSION_CAP+"/"+AI_SESSION_CAP+") — back to scripted mode, tokens off"
   : aiOn ? "🤖 AI mode on — real AI replies ("+aiRepliesUsed+"/"+AI_SESSION_CAP+" used)"
   : "Scripted mode — no AI tokens used ("+aiRepliesUsed+"/"+AI_SESSION_CAP+" AI replies used)";
- $("aiBtn").textContent=aiModeAgents.has(name)?"🤖 AI mode is ON":"🤖 Talk properly / AI mode";
+ 
 }
-function enableAIMode(){
- noteInteract();const name=chatWith;
- if(!ownerKey){
-  const line=name==="Bhram"?"AI mode? Owner login la pehle, warna fuck off. Scripted bakchodi free hai, wahi chalegi."
-   :"AI mode ke liye owner login chahiye bhai, warna tokens kharch honge. Tab tak meri scripted baatein suno, free hain.";
-  addChat("agentMsg",line);say(name,line,"",true);refreshChatProfile();return;
- }
- if(aiRepliesUsed>=AI_SESSION_CAP){
-  const line=pick(name,"tired")+" AI wala quota bhi khatam, ab scripted hi chalega.";
-  addChat("agentMsg",line);say(name,line,"",true);refreshChatProfile();return;
- }
- aiModeAgents.add(name);refreshChatProfile();
- const line="Theek hai sir, AI mode on — ab asli jawab milega. Poochho jo poochhna hai.";
- addChat("agentMsg",line);say(name,line,"",true);
-}
-async function aiReply(name,userText){
+function enableAIMode(){return;}
+async function aiReply(){throw new Error("AI disabled");}
+async function aiReplyDisabled(name,userText){
  const m=TEAM[name],st=agentState[name];
  const prompt="Tum Direction by HK virtual office ke agent "+name+" ("+m.role+", hierarchy level "+m.level+") ho. "
   +"Tumhari pehchan: mood "+st.mood+", abhi ka kaam/status "+st.status+", tumhari dikkat: "+m.issue+". "
   +"Owner tumse chat kar raha hai, is session mein ye tumhari "+(chatCounts[name]||0)+"vi baat hai. "
   +"Usne kaha: \""+userText+"\"\nSirf "+name+" bankar Hinglish mein 1-2 chhoti line mein jawab do, apne humor aur dikkat ko jodo. Script/video ki private details mat do. Devanagari mat use karo.";
- const d=await post({action:"ask",question:prompt,from:name+" (AI chat)"});
+ const d=await post({action:"ask",question:prompt,from:name+" (AI chat)",sessionId:AI_SESSION_ID});
  if(!d.ok||!d.answer)throw new Error(d.error||"AI jawab nahi aaya");
  return String(d.answer).trim();
 }
@@ -1001,7 +990,7 @@ function openChat(name){
  $("chatFace").textContent=m.face;$("chatFace").style.borderColor=m.color;
  $("chatName").textContent=name+" • "+m.role;
  $("chatLog").innerHTML="";refreshChatProfile();
- const greet=ownerKey?pick(name,"greetO"):pick(name,"greetV");
+ const greet=ownerVerified?pick(name,"greetO"):pick(name,"greetV");
  addChat("agentMsg",greet);
  if(!playSignature(name))say(name,greet);else showBubble(name,greet,"");
  const sh=$("sideSheet");if(sh&&window.innerWidth<=980){sh.classList.remove("sheetCollapsed");
@@ -1045,7 +1034,7 @@ function agentReply(name,qRaw){
  if(/kya chal|haal|kaisa|kaam|task|story|video|reel/.test(q))
   return "Abhi main "+agentState[name].status+" hoon, mood "+agentState[name].mood+" hai. "+pick(name,"work");
  if(/hello|hi|namaste|hey/.test(q))
-  return ownerKey?pick(name,"greetO"):pick(name,"greetV");
+  return ownerVerified?pick(name,"greetO"):pick(name,"greetV");
  if(/bye|chalta|ja raha/.test(q))
   return name==="Bhram"?"Jaao visitor, gate band kar raha hoon. Phir aana.":"Theek hai bhai, phir aana. Kaam bhi karna hai mujhe.";
  const fallbacks=[
@@ -1069,21 +1058,20 @@ async function sendChat(){
  const muchInteractive=chatCounts[name]>=6||aiModeAgents.has(name);
  /* Token economy: AI sirf zyada interaction / explicit AI mode par, sirf owner login ke saath, cap ke andar.
     Ambient drama, wake-up, slap, feed — kabhi AI nahi, sab local scripted hai. */
- if(muchInteractive&&ownerKey&&aiRepliesUsed<AI_SESSION_CAP){
+ if(muchInteractive&&ownerVerified&&reserveAi()){
   if(chatCounts[name]===6&&!aiModeAgents.has(name)){
    aiModeAgents.add(name);
    addChat("agentMsg","(6 messages reached — AI mode on, real AI replies from here)");
   }
   refreshChatProfile();
-  aiRepliesUsed++; /* reserve first: concurrent sends cannot exceed the 10-call cap */
   try{
    const reply=await aiReply(name,text);
    addChat("agentMsg",reply);say(name,reply,"",true);refreshChatProfile();return;
   }catch(e){/* AI fail ho toh scripted jawab, token dobara try nahi */ }
- }else if(muchInteractive&&!ownerKey&&!aiNoticeShown.has(name)){
+ }else if(muchInteractive&&!ownerVerified&&!aiNoticeShown.has(name)){
   aiNoticeShown.add(name);
   addChat("agentMsg","(That is a lot of chatting! Real AI replies need owner login — without it no tokens are spent and scripted chat continues.)");
- }else if(muchInteractive&&ownerKey&&aiRepliesUsed>=AI_SESSION_CAP&&!aiNoticeShown.has(name+"cap")){
+ }else if(muchInteractive&&ownerVerified&&aiRepliesUsed>=AI_SESSION_CAP&&!aiNoticeShown.has(name+"cap")){
   aiNoticeShown.add(name+"cap");
   addChat("agentMsg","(AI quota finished — "+AI_SESSION_CAP+" replies used. Scripted mode now, tokens off.)");
  }
@@ -1106,26 +1094,31 @@ function renderFeed(){
    toh page public mein use ignore/mask kar deta hai (defense in depth). */
 function sanitizePublic(d){
  const titles=(d.tasks||[]).map(t=>String(t.title||"")).filter(t=>t.length>2&&t!=="Story task");
- return {...d,
-  tasks:(d.tasks||[]).map(t=>({...t,title:"Story task",_full:false})),
+ const scrub=msg=>{let m=String(msg||"");titles.forEach(t=>{m=m.split(t).join("Story task")});return m;};
+ /* Whitelist only: script/video/title/private fields anonymous view mein kabhi nahi. */
+ return {ok:!!d.ok,company:d.company,owner:d.owner,
+  members:(d.members||[]).map(m=>({name:m.name,role:m.role,status:m.status,updated_at:m.updated_at})),
+  tasks:(d.tasks||[]).map(t=>({id:t.id,title:"Story task",assignee:t.assignee,stage:t.stage,status:t.status,
+   created_at:t.created_at,started_at:t.started_at,ended_at:t.ended_at,_full:false})),
   feed:(d.feed||[]).map(f=>{
    let msg=String(f.message||"");
    if(f.kind==="task"||f.kind==="alert")msg="Task update (details private hai)";
    else if(f.kind==="ask")msg="Owner ne kuch poochha (private)";
    else if(f.kind==="answer")msg="Bunny ne owner ko jawab diya (private)";
-   else titles.forEach(t=>{msg=msg.split(t).join("Story task")});
-   return {...f,message:msg};})};
+   else msg=scrub(msg);
+   return {at:f.at,from:f.from,message:msg,kind:f.kind};})};
 }
-async function load(){
+async function load(){if(true){render(sanitizePublic({ok:true,members:[],tasks:[],feed:[]}));return;}
  try{
   if(ownerKey){
    const d=await post({action:"stateFull"});
-   if(d&&d.ok){ownerVerified=true;d.tasks=(d.tasks||[]).map(t=>({...t,_full:true}));render(d);return;}
-   ownerVerified=false;
+   if(d&&!d.ok)lastBackendError=String(d.error||"unknown error");
+   if(d&&d.ok){lastBackendError="";ownerVerified=true;d.tasks=(d.tasks||[]).map(t=>({...t,_full:true}));render(d);return;}
+   ownerVerified=false;ownerKey=""; /* rejected PIN: privileged controls kabhi nahi dikhenge */
   }
-  const r=await fetch(BACKEND+"?action=state");const d=await r.json();render(sanitizePublic(d));
+  let d;try{d=await backendPost({action:"state"});if(d&&!d.ok)lastVisitorError=String(d.error||"unknown error");else lastVisitorError="";}catch(e2){lastVisitorError=String((e2&&e2.message)||e2||"load failed");try{const r=await fetch(BACKEND+"?action=state");d=await r.json();if(d&&d.ok)lastVisitorError="";else if(d)lastVisitorError=String(d.error||lastVisitorError);}catch(e3){lastVisitorError=String((e3&&e3.message)||e3||lastVisitorError);throw e3;}}render(sanitizePublic(d));diagStatus();
  }
- catch(e){backendFeed=[{from:"Yogi",message:"Backend is not reachable right now; the office drama still runs locally.",at:new Date().toISOString()}];renderFeed();}
+ catch(e){if(!lastVisitorError&&!lastBackendError)lastVisitorError=String((e&&e.message)||e||"load failed");diagStatus();backendFeed=[{from:"Yogi",message:"Backend is not reachable right now; the office drama still runs locally.",at:new Date().toISOString()}];renderFeed();}
 }
 function render(d){
  members=d.members||[];tasks=d.tasks||[];
@@ -1135,24 +1128,60 @@ function render(d){
  if(!sel.options.length)members.forEach(m=>{const o=document.createElement("option");o.value=m.name;o.textContent=m.name;sel.appendChild(o);});
  $("tasks").innerHTML=tasks.slice().reverse().map(t=>
   `<div class="task"><b>${(ownerVerified&&t._full)?esc(t.title):"Story task"}</b> <span class="pill">${esc(t.assignee)}</span> <span class="pill">${esc(t.stage)}</span> <span class="pill">${esc(t.status)}</span>
-  ${ownerKey?`<div class="row" style="margin-top:8px"><button onclick="taskAction('startTask','${esc(t.id)}')">▶ Start</button><button class="ghost" onclick="taskAction('endTask','${esc(t.id)}')">✓ End</button></div>`:""}</div>`).join("")
+  ${ownerVerified?`<div class="row" style="margin-top:8px"><button onclick="taskAction('startTask','${esc(t.id)}')">▶ Start</button><button class="ghost" onclick="taskAction('endTask','${esc(t.id)}')">✓ End</button></div>`:""}</div>`).join("")
   ||"<p class=sub>No tasks yet. That is why the team is asleep and only Bhram is awake.</p>";
- $("ownerPanel").classList.toggle("hidden",!ownerKey);
- $("loginBtn").textContent=ownerKey?(ownerVerified?"Owner Verified ✓":"Owner PIN Entered"):"Owner Login";
+ 
+ 
  renderFeed();
  if(activeTask&&mode==="sleep")wakeOffice("task");
 }
-function ownerLogin(){const pin=prompt("Enter owner PIN:");if(pin){ownerKey=pin;ownerVerified=false;noteInteract();
- if(mode==="night")wakeOffice("owner");load();openChat(chatWith);}}
-async function post(body){body.key=ownerKey;const r=await fetch(BACKEND,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});
- const d=await r.json();if(d&&d.ok)ownerVerified=true;return d;}
-async function createTask(){const title=$("taskTitle").value.trim();if(!title)return alert("Write a task first");
+/* Backend POST transport: Apps Script redirect/CORS blocks fetch reading responses cross-origin.
+   Supported route: hidden iframe + top-level form POST (enctype text/plain, JSON in body, PIN body-only),
+   backend replies HtmlService page that postMessages result to parent. Source-window + exact Apps Script host pattern + crypto reqId validated; backend targets exact office origin from allowlist. */
+function _cryptoReqId(){const a=new Uint8Array(16);crypto.getRandomValues(a);return "r"+[...a].map(b=>b.toString(16).padStart(2,"0")).join("");}
+/* Trusted Apps Script origins: HtmlService is served from a per-deployment
+   sandbox subdomain <id>-script.googleusercontent.com, so a single exact origin
+   is impossible; strongest supported check = exact host pattern below PLUS
+   ev.source === our iframe contentWindow PLUS unpredictable crypto reqId. */
+const _AS_ORIGIN=/^https:\/\/(script\.google\.com|[a-z0-9-]+-script\.googleusercontent\.com)$/;
+function backendPost(body){
+ return new Promise((resolve,reject)=>{
+  const reqId=_cryptoReqId();
+  const payload={...body,transport:"postmessage",reqId,officeOrigin:location.origin};
+  const iframe=document.createElement("iframe");
+  iframe.name="hkbe"+reqId;iframe.style.display="none";iframe.setAttribute("aria-hidden","true");
+  const form=document.createElement("form");
+  form.method="POST";form.action=BACKEND;form.target=iframe.name;form.enctype="text/plain";form.style.display="none";
+  const input=document.createElement("input");input.type="hidden";input.name=JSON.stringify(payload);input.value="";
+  form.appendChild(input);document.body.appendChild(iframe);document.body.appendChild(form);
+  const expectedWindow=iframe.contentWindow;
+  const cleanup=()=>{window.removeEventListener("message",onMsg);setTimeout(()=>{form.remove();iframe.remove();},500);};
+  const timer=setTimeout(()=>{cleanup();reject(new Error("backend timeout"));},25000);
+  function onMsg(ev){
+   if(ev.source!==expectedWindow)return;
+   if(!_AS_ORIGIN.test(ev.origin))return;
+   const d=ev.data;if(!d||d.source!=="hk-office-backend"||d.reqId!==reqId)return;
+   clearTimeout(timer);cleanup();resolve(d.result);
+  }
+  window.addEventListener("message",onMsg);
+  form.submit();
+ });
+}
+async function post(body){body.key=ownerKey;let d;
+ try{d=await backendPost(body);}
+ catch(e){lastBackendError=String((e&&e.message)||e||"backend timeout");
+  try{const r=await fetch(BACKEND,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});d=await r.json();}catch(e2){d={ok:false,error:lastBackendError};}}
+ if(d&&d.ok){ownerVerified=true;lastBackendError="";}else{lastBackendError=String((d&&d.error)||lastBackendError||"unknown error");if(d&&d.error==="unauthorized"){ownerVerified=false;ownerKey="";}}diagStatus();return d;}
+async function createTask(){if(!ownerVerified)return alert("Owner verification required");const title=$("taskTitle").value.trim();if(!title)return alert("Write a task first");
  const d=await post({action:"createTask",title,assignee:$("assignee").value,stage:"story"});
  alert(d.ok?"Task created and sent to the team.":"Error: "+(d.error||"Check the PIN"));load();}
-async function taskAction(action,id){const d=await post({action,id});
+async function taskAction(action,id){if(!ownerVerified)return alert("Owner verification required");const d=await post({action,id});
  alert(d.ok?(action==="startTask"?"START alert sent to Telegram.":"END alert sent to Telegram."):"Error: "+(d.error||"Check the PIN"));load();}
-async function askAnything(){const q=$("question").value.trim();if(!q)return alert("Write a question first");
- const d=await post({action:"ask",question:q,from:"Himanshu (Owner)"});
+async function askAnything(){if(!ownerVerified)return alert("Owner verification required");
+ const q=$("question").value.trim();if(!q)return alert("Write a question first");
+ if(!reserveAi())return alert("AI cap reached ("+AI_SESSION_CAP+"/"+AI_SESSION_CAP+") — scripted mode, tokens off");
+ refreshChatProfile();
+ const d=await post({action:"ask",question:q,from:"Himanshu (Owner)",sessionId:AI_SESSION_ID});
  const box=$("answer");box.classList.remove("hidden");
  box.textContent=d.ok?d.answer:("No answer came back: "+(d.error||"Check the backend AI key"));load();}
 setInterval(()=>{$("clock").textContent=new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";},1000);
